@@ -15,12 +15,12 @@ log = logging.getLogger("trader")
 
 
 def trading_day(now: datetime) -> str:
-    """크라켄 일봉은 UTC 00:00에 시작 (한국시간 09:00)."""
+    """크라켄 일봉은 UTC 00:00에 시작 (미 동부 19:00 EST / 20:00 EDT)."""
     return now.astimezone(timezone.utc).strftime("%Y-%m-%d")
 
 
 def in_sell_window(now: datetime) -> bool:
-    """일봉 마감 직전(UTC 23:58~24:00, 한국시간 08:58~09:00)에 보유분 청산."""
+    """일봉 마감 직전(UTC 23:58~24:00)에 보유분 청산."""
     utc = now.astimezone(timezone.utc)
     return utc.hour == 23 and utc.minute >= 58
 
