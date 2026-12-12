@@ -5,6 +5,8 @@
   python main.py optimize [--days 365]             # K값별 성과 비교
   python main.py trade                             # 자동매매 실행 (.env의 DRY_RUN 확인!)
   python main.py balance                           # 실계좌 잔고 조회
+  python main.py journal withdraw 1000 --note "메모"   # 입출금 기록 (deposit / withdraw)
+  python main.py journal show                      # 매매 일지 보기
   python main.py check                             # 키 권한·최소 주문 검증 (주문은 안 나감)
 """
 import argparse
@@ -13,6 +15,7 @@ import sys
 
 import numpy as np
 
+from bot import journal
 from bot.backtest import backtest, summary
 from bot.config import Config
 from bot.trader import Trader
@@ -40,7 +43,28 @@ def main():
     sub.add_parser("trade")
     sub.add_parser("balance")
     sub.add_parser("check")
+    j = sub.add_parser("journal", help="매매 일지 보기 / 입출금 기록")
+    j.add_argument("action", choices=["show", "deposit", "withdraw"])
+    j.add_argument("amount", type=float, nargs="?", help="USD 금액")
+    j.add_argument("--note", default="")
     args = p.parse_args()
+
+    if args.cmd == "journal":
+        if args.action == "show":
+            rows = journal.read()
+            if not rows:
+                print("일지가 비어 있습니다.")
+            for r in rows:
+                print(f"{r['time_utc']}  {r['type']:<10} {r['mode']:<6} ${float(r['usd']):>10,.2f}  "
+                      f"{('@ ' + r['price']) if r['price'] else '':<12} "
+                      f"{(r['pnl_pct'] + '%') if r['pnl_pct'] else '':<8} {r['note']}")
+            return
+        if not args.amount or args.amount <= 0:
+            sys.exit("금액을 입력하세요. 예: python main.py journal withdraw 1000")
+        r = journal.add("DEPOSIT" if args.action == "deposit" else "WITHDRAWAL", "manual",
+                        usd=args.amount, note=args.note)
+        print("기록했습니다:", r)
+        return
 
     setup_logging()
     cfg = Config.load()

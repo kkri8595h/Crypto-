@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import strategy
+from . import journal, strategy
 from .broker import LiveBroker, PaperBroker
 from .config import Config
 from .kraken import Kraken, KrakenError
@@ -37,6 +37,7 @@ class Trader:
         else:
             self.broker = LiveBroker(self.client, cfg.pair, cfg.fee)
         self._candles_day, self._df = None, None
+        self._mode = "paper" if cfg.dry_run else "live"
 
     # ---------- 상태 저장 ----------
     def _load_state(self) -> dict:
@@ -69,13 +70,17 @@ class Trader:
             self.state["traded_day"] = day
             return
         self.state.update(holding=True, entry_price=fill, traded_day=day)
+        journal.add("BUY", self._mode, usd=amount, price=fill, btc=self.broker.coin(),
+                    note=f"목표가 {price_hint:.1f} 돌파")
         log.info("매수 $%.2f어치 @ %.1f (목표가 %.1f)", amount, fill, price_hint)
 
     def _sell(self, reason: str):
         entry = self.state["entry_price"]
+        btc = self.broker.coin()
         fill = self.broker.sell_all()
         pnl = (fill / entry - 1) * 100 if entry else 0
         self.state.update(holding=False, entry_price=0.0)
+        journal.add("SELL", self._mode, usd=btc * fill, price=fill, btc=btc, pnl_pct=pnl, note=reason)
         log.info("매도(%s) @ %.1f  수익률 %.2f%% (수수료 제외)", reason, fill, pnl)
 
     def step(self, now: datetime):

@@ -85,6 +85,8 @@ class FakeClient:
 @pytest.fixture
 def bot(tmp_path, monkeypatch):
     monkeypatch.setattr(trader_mod, "STATE_FILE", tmp_path / "state.json")
+    from bot import journal
+    monkeypatch.setattr(journal, "JOURNAL_FILE", tmp_path / "journal.csv")
     cfg = Config("", "", True, "XBTUSD", 0.5, 5, 0.5, 0.03, 1, 1000, 0.004)
     t = Trader(cfg)
     t.client = t.broker.client = FakeClient()
@@ -114,3 +116,16 @@ def test_trader_stop_loss_no_rebuy_same_day(bot):
     bot.client.p = 118
     bot.step(now)
     assert not bot.state["holding"]            # 같은 거래일 재진입 금지
+
+
+def test_journal_records_trades_and_withdrawal(bot, tmp_path, monkeypatch):
+    from bot import journal
+    now = datetime(2026, 3, 2, 12, 0, tzinfo=UTC)
+    bot.client.p = 118
+    bot.step(now)
+    bot.client.p = 125
+    bot.step(datetime(2026, 3, 2, 23, 58, tzinfo=UTC))
+    journal.add("WITHDRAWAL", "manual", usd=1000, note="크라켄 출금")
+    rows = journal.read()
+    assert [r["type"] for r in rows] == ["BUY", "SELL", "WITHDRAWAL"]
+    assert float(rows[1]["pnl_pct"]) > 0 and rows[2]["usd"] == "1000.00"

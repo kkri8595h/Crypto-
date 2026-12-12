@@ -38,10 +38,12 @@ python main.py backtest --k 0.4         # K값 지정
 python main.py optimize --days 365      # K=0.1~0.9 성과 비교
 python main.py trade                    # 자동매매 실행 (DRY_RUN 확인!)
 python main.py balance                  # 실계좌 잔고 조회 (API 키 필요)
+python main.py journal show             # 매매 일지 보기 (journal.csv)
+python main.py journal withdraw 1000 --note "메모"   # 입출금 기록 (deposit / withdraw)
 python main.py check                    # 키 권한·최소 주문 검증 (validate 모드, 주문 안 나감)
 python -m pytest tests                  # 단위 테스트
 ```
-로그는 `logs/trader.log`, 포지션 상태는 `state.json`에 저장되어 재시작해도 이어집니다.
+로그는 `logs/trader.log`, 포지션 상태는 `state.json`, 매매·입출금 기록은 `journal.csv`에 저장됩니다(셋 다 git에 올라가지 않음). 입출금은 손익 계산에 섞이지 않도록 별도 유형으로 기록됩니다.
 
 ## 실거래 전환
 1. 크라켄 → Settings → API → Create API key
