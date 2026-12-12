@@ -55,6 +55,9 @@ class Trader:
         if self._candles_day != day:  # 거래일마다 한 번만 일봉 조회
             self._df = self.client.daily_candles(self.cfg.pair, max(self.cfg.ma_period, 1) + 2)
             self._candles_day = day
+            ma = strategy.moving_average(self._df, self.cfg.ma_period) if self.cfg.ma_period > 0 else 0
+            log.info("[%s] 오늘 목표가 %.1f | %d일 이동평균 %.1f",
+                     day, strategy.target_price(self._df, self.cfg.k), self.cfg.ma_period, ma)
         return self._df
 
     def _buy(self, price_hint: float, day: str):
